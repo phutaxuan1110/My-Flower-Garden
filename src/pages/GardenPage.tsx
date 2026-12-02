@@ -94,7 +94,16 @@ export function GardenPage() {
     const targetId = gardenEdit.isActive ? gardenEdit.targetBouquetId : urlEditBouquetId;
     const targetBouquet = targetId ? getBouquet(targetId) : undefined;
     if (targetBouquet) {
-      return <GardenEditView targetBouquet={targetBouquet} onExit={gardenEdit.exit} />;
+      return (
+        <GardenEditView
+          key={targetBouquet.id}
+          targetBouquet={targetBouquet}
+          onExit={(areaId) => {
+            if (areaId) setFocusAreaId(areaId);
+            gardenEdit.exit();
+          }}
+        />
+      );
     }
     if (gardenEdit.isActive) {
       // Bouquet vanished (e.g. deleted in another tab) after Edit Mode was

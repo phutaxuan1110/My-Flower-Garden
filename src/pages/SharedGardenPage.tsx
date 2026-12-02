@@ -233,7 +233,7 @@ export function SharedGardenPage() {
                 <h2 className="font-display text-2xl text-[var(--color-ink)]">{t("collection.title")}</h2>
                 <div className="mt-4 grid grid-cols-2 gap-3">
                   {data.bouquets.map((bouquet) => (
-                    <BouquetCard key={bouquet.id} bouquet={bouquet} onOpen={() => openBouquet(bouquet.id)} />
+                    <BouquetCard key={bouquet.id} bouquet={bouquet} fullBleedImage onOpen={() => openBouquet(bouquet.id)} />
                   ))}
                 </div>
                 {data.bouquets.length === 0 && (

@@ -9,10 +9,10 @@ import type { BouquetWithFlowers, VaseStyle } from "../types";
 export function OlympusSlot({slot, bouquet, vaseStyle = "clay-pot", selected, selectable, onTap, drag, faded = false}: {
   slot: SlotDefinition; bouquet?: BouquetWithFlowers; vaseStyle?: VaseStyle;
   selected?: boolean; selectable?: boolean; onTap?: () => void; faded?: boolean;
-  drag?: {onPointerDown: PointerEventHandler<HTMLButtonElement>; onPointerMove: PointerEventHandler<HTMLButtonElement>; onPointerUp: PointerEventHandler<HTMLButtonElement>; onPointerCancel: PointerEventHandler<HTMLButtonElement>};
+  drag?: {onPointerDown: PointerEventHandler<HTMLButtonElement>; onPointerMove: PointerEventHandler<HTMLButtonElement>; onPointerUp: PointerEventHandler<HTMLButtonElement>; onPointerCancel: PointerEventHandler<HTMLButtonElement>; onLostPointerCapture?: PointerEventHandler<HTMLButtonElement>};
 }) {
   const width = 22 * slot.scale;
-  const style: CSSProperties = {left:`${slot.xPct}%`,top:`${slot.yPct}%`,width:`${bouquet ? width : width*.6}%`, opacity:faded ? .4 : 1};
+  const style: CSSProperties = {left:`${slot.xPct}%`,top:`${slot.yPct}%`,width:`${bouquet ? width : width*.6}%`, opacity:faded ? .4 : 1, touchAction: drag ? "none" : undefined};
   return <button type="button" className={`oly-slot ${!bouquet ? "oly-slot-empty" : ""} ${selected ? "oly-slot-selected" : ""}`} style={style} onClick={onTap} {...drag} aria-label={bouquet?.name ?? "Empty planting spot"}>
     {bouquet ? <>
       <BouquetFrame imageUrl={bouquet.imageUrl} frameStyle={bouquet.frameStyle} alt={bouquet.name} style={{width:"100%",aspectRatio:".9",height:"auto"}} />

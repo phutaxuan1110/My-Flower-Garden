@@ -107,7 +107,7 @@ export function GardenAreaSwitcher({
             >
               {area.isLocked ? "Garden" : area.name}
             </p>
-            {area.isVirtual ? (
+            {area.isVirtual || (area.isLocked && !area.isReadyToUnlock) ? (
               <LockedGardenArea />
             ) : area.isLocked ? (
               <GardenUnlockGate

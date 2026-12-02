@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
 import { OlympusDecor } from "./OlympusDecor";
 import { OlympusSlot } from "./OlympusSlot";
 import { GardenBackdrop } from "./GardenBackdrop";
@@ -11,6 +12,8 @@ import type { GardenTheme } from "../lib/gardenLayout";
 interface GardenEditCanvasProps {
   /** Placements for every OTHER bouquet already in this area (never includes the target). */
   otherPlacements: GardenPlacement[];
+  scrollRef: RefObject<HTMLDivElement | null>;
+  disabled: boolean;
   bouquetsById: Map<string, BouquetWithFlowers>;
   targetBouquet: BouquetWithFlowers;
   theme?: GardenTheme | string;
@@ -27,6 +30,8 @@ const SNAP_RADIUS_FRACTION = 0.14;
 
 export function GardenEditCanvas({
   otherPlacements,
+  scrollRef,
+  disabled,
   bouquetsById,
   targetBouquet,
   theme = "garden",
@@ -39,15 +44,18 @@ export function GardenEditCanvas({
   const [isDragging, setIsDragging] = useState(false);
   const [ghostPos, setGhostPos] = useState<{ x: number; y: number } | null>(null);
   const [hoveredSlotId, setHoveredSlotId] = useState<string | null>(null);
-  const dragOriginRef = useRef<{ pointerId: number } | null>(null);
+  const dragOriginRef = useRef<{ pointerId: number; x: number; y: number } | null>(null);
   const slots = slotsForTheme(theme);
 
   const occupiedBySlot = new Map(otherPlacements.map((p) => [p.slotId, p.bouquetId]));
 
-  function findNearestSlot(clientX: number, clientY: number): string | null {
+  const findNearestSlot = useCallback((clientX: number, clientY: number): string | null => {
     const canvas = canvasRef.current;
     if (!canvas) return null;
     const rect = canvas.getBoundingClientRect();
+    const viewport = scrollRef.current?.getBoundingClientRect();
+    if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom
+      || (viewport && (clientY < viewport.top || clientY > viewport.bottom))) return null;
     const xPct = ((clientX - rect.left) / rect.width) * 100;
     const yPct = ((clientY - rect.top) / rect.height) * 100;
     let nearest: { id: string; dist: number } | null = null;
@@ -60,11 +68,36 @@ export function GardenEditCanvas({
       }
     }
     return nearest?.id ?? null;
-  }
+  }, [scrollRef, slots]);
+
+  useEffect(() => {
+    const scroller = scrollRef.current;
+    if (!isDragging || !scroller) return;
+
+    let frame: number;
+    function autoScroll() {
+      const pointer = dragOriginRef.current;
+      if (!pointer || !scroller) return;
+      const { top, bottom } = scroller.getBoundingClientRect();
+      const edge = 56;
+      const nearBottom = Math.max(0, Math.min(edge, pointer.y - (bottom - edge)));
+      const nearTop = Math.max(0, Math.min(edge, (top + edge) - pointer.y));
+      const before = scroller.scrollTop;
+      scroller.scrollTop += (nearBottom - nearTop) / 4;
+      if (scroller.scrollTop !== before) {
+        setHoveredSlotId(findNearestSlot(pointer.x, pointer.y));
+      }
+      frame = requestAnimationFrame(autoScroll);
+    }
+
+    frame = requestAnimationFrame(autoScroll);
+    return () => cancelAnimationFrame(frame);
+  }, [isDragging, scrollRef, findNearestSlot]);
 
   function handlePointerDown(e: React.PointerEvent<HTMLButtonElement>) {
+    if (disabled || dragOriginRef.current || e.button !== 0) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    dragOriginRef.current = { pointerId: e.pointerId };
+    dragOriginRef.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY };
     setIsDragging(true);
     setGhostPos({ x: e.clientX, y: e.clientY });
     setHoveredSlotId(draftSlotId);
@@ -72,6 +105,8 @@ export function GardenEditCanvas({
 
   function handlePointerMove(e: React.PointerEvent<HTMLButtonElement>) {
     if (!dragOriginRef.current || dragOriginRef.current.pointerId !== e.pointerId) return;
+    dragOriginRef.current.x = e.clientX;
+    dragOriginRef.current.y = e.clientY;
     setGhostPos({ x: e.clientX, y: e.clientY });
     setHoveredSlotId(findNearestSlot(e.clientX, e.clientY));
   }
@@ -114,8 +149,9 @@ export function GardenEditCanvas({
             onPointerMove={handlePointerMove}
             onPointerUp={endDrag}
             onPointerCancel={handlePointerCancel}
+            onLostPointerCapture={handlePointerCancel}
             style={{ opacity: isDragging ? 0.35 : 1 }}
-            className="flex min-h-[44px] cursor-grab flex-col items-center active:cursor-grabbing"
+            className="flex min-h-[44px] touch-none select-none cursor-grab flex-col items-center active:cursor-grabbing"
             aria-label={t("gardenEdit.dragHint")}
           >
             <BouquetFrame
@@ -133,7 +169,7 @@ export function GardenEditCanvas({
 
       <div
         ref={canvasRef}
-        className="oly-canvas relative aspect-[572/1024] w-full touch-none select-none overflow-hidden rounded-[32px] border border-[var(--color-line)] bg-[var(--color-primary)]"
+        className="oly-canvas relative aspect-[572/1024] w-full select-none overflow-hidden rounded-[32px] border border-[var(--color-line)] bg-[var(--color-primary)]"
       >
         <GardenBackdrop theme={theme} editing />
         {slots.map((slot) => {
@@ -148,8 +184,8 @@ export function GardenEditCanvas({
             vaseStyle={(isTargetHere ? targetBouquet.placement : otherPlacements.find(p=>p.slotId === slot.id))?.vaseStyle}
             selected={isHovered || isTargetHere} selectable={!occupantBouquet && !isTargetHere}
             faded={isDragging && !isHovered}
-            onTap={() => { if (!isDragging && !isTargetHere) { if (occupantId) onConflict(occupantId); else onDraftChange(slot.id); } }}
-            drag={isTargetHere ? {onPointerDown:handlePointerDown,onPointerMove:handlePointerMove,onPointerUp:endDrag,onPointerCancel:handlePointerCancel} : undefined} />;
+            onTap={() => { if (!disabled && !isDragging && !isTargetHere) { if (occupantId) onConflict(occupantId); else onDraftChange(slot.id); } }}
+            drag={isTargetHere ? {onPointerDown:handlePointerDown,onPointerMove:handlePointerMove,onPointerUp:endDrag,onPointerCancel:handlePointerCancel,onLostPointerCapture:handlePointerCancel} : undefined} />;
           if (isTargetHere) {
             return (
               <button
@@ -159,6 +195,7 @@ export function GardenEditCanvas({
                 onPointerMove={handlePointerMove}
                 onPointerUp={endDrag}
                 onPointerCancel={handlePointerCancel}
+                onLostPointerCapture={handlePointerCancel}
                 style={{
                   left: `${slot.xPct}%`,
                   top: `${slot.yPct}%`,
@@ -166,7 +203,7 @@ export function GardenEditCanvas({
                   transform: "translate(-50%, -50%)",
                   opacity: isDragging ? 0.35 : 1,
                 }}
-                className="absolute flex min-h-[44px] cursor-grab flex-col items-center active:cursor-grabbing"
+                className="absolute flex min-h-[44px] touch-none cursor-grab flex-col items-center active:cursor-grabbing"
                 aria-label={t("gardenEdit.dragHint")}
               >
                 <BouquetFrame

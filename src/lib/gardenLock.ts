@@ -1,9 +1,7 @@
 // Sequential map/level unlock logic.
 //
-// The rule: a garden area is unlocked only after the area before it is
-// completely full. Current code creates areas at that boundary, but display
-// logic still enforces the rule because older data may contain an area that
-// was seeded early or duplicated.
+// A garden area can first be unlocked when the previous area is full.
+// Moving a bouquet out of an area preserves access to gardens already opened.
 //
 // The one thing that doesn't exist yet in the data is the "next" area while
 // the current last area is still being filled — but the user should always
@@ -61,15 +59,9 @@ export function buildDisplayAreas(
   const sorted = [...areas].sort((a, b) => a.order - b.order);
   const unlocked: GardenArea[] = [];
 
-  // Only expose the consecutive part of the progression that the user has
-  // actually unlocked. Older versions could create the next database row
-  // early (or turn a duplicated seed row into the next order), which made two
-  // unlocked copies of the same garden appear side by side. A real row is not
-  // enough to make an area visible: every preceding area must also be full,
-  // and (beyond the very first) the person must have manually opened it.
   for (const area of sorted) {
     const previous = unlocked[unlocked.length - 1];
-    if (previous && !isAreaFull(previous, placements)) break;
+    if (area.order !== (previous ? previous.order + 1 : 0)) continue;
     if (!isOpened(area)) break;
     unlocked.push(area);
   }
@@ -99,16 +91,7 @@ export function buildDisplayAreas(
 
   const last = unlocked[unlocked.length - 1];
 
-  // Always compute exactly one trailing entry representing "what's next" —
-  // previously this was skipped whenever `last` was already full, on the
-  // assumption that a real next area would already be sitting in `unlocked`
-  // by then. That assumption broke the moment manual-unlock gating was
-  // added above: the loop now deliberately stops *before* pushing an
-  // unopened next area into `unlocked`, so when the last included area is
-  // full, the trailing slot is exactly what should render the "ready to
-  // unlock" gate — skipping it here made the just-completed area's unlock
-  // gate never appear at all (only fixing itself once something else, like
-  // deleting a bouquet, forced a recompute where `last` briefly wasn't full).
+  // The next unopened area still requires a full preceding garden.
   {
     const nextOrder = last ? last.order + 1 : 0;
     const existingNext = sorted.find((area) => area.order === nextOrder);
@@ -124,7 +107,7 @@ export function buildDisplayAreas(
       // Real row already exists (created the moment the previous area was
       // completed) and every area before it is full — it's just waiting on
       // the person to tap the unlock gate.
-      isReadyToUnlock: Boolean(existingNext) && Boolean(last),
+      isReadyToUnlock: Boolean(existingNext && last && isAreaFull(last, placements)),
     });
   }
 
