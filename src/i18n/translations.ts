@@ -341,10 +341,7 @@ const dict = {
   "decoration.ribbon": { vi: "Nơ ruy băng", en: "Ribbon" },
 
   // Frame styles
-  "frame.kraftCone": { vi: "Giấy kraft cuộn", en: "Kraft paper cone" },
-  "frame.ribbonRound": { vi: "Nơ tròn", en: "Ribbon round" },
-  "frame.arch": { vi: "Vòm cổ điển", en: "Classic arch" },
-  "frame.hexagon": { vi: "Lục giác", en: "Hexagon" },
+  "frame.star": { vi: "Ngôi sao", en: "Star" },
   "frame.heart": { vi: "Trái tim", en: "Heart" },
   "frame.classicCircle": { vi: "Hình tròn", en: "Classic circle" },
 

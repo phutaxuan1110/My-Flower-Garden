@@ -1,3 +1,4 @@
+import { DecorationPicker } from "./DecorationPicker";
 import { useEffect, useMemo, useState } from "react";
 import { Lock } from "lucide-react";
 import { GardenCanvas } from "./GardenCanvas";
@@ -5,7 +6,7 @@ import { generateAreaName } from "../lib/gardenNaming";
 import { themeForAreaOrder } from "../lib/gardenLayout";
 import { useGarden } from "../store/GardenProvider";
 import { useLanguage } from "../i18n/LanguageProvider";
-import { VASE_STYLES, DECORATION_STYLES } from "../types";
+import { VASE_STYLES } from "../types";
 import type { BouquetWithFlowers, DecorationStyle, GardenArea, GardenPlacement, VaseStyle } from "../types";
 import type { TranslationKey } from "../i18n/translations";
 
@@ -20,14 +21,6 @@ const VASE_LABEL_KEYS: Record<VaseStyle, TranslationKey> = {
   "glass-vase": "vase.glassVase",
   "woven-basket": "vase.wovenBasket",
   "tin-bucket": "vase.tinBucket",
-};
-
-const DECORATION_LABEL_KEYS: Record<DecorationStyle, TranslationKey> = {
-  none: "decoration.none",
-  sparkle: "decoration.sparkle",
-  butterflies: "decoration.butterflies",
-  "fairy-lights": "decoration.fairyLights",
-  ribbon: "decoration.ribbon",
 };
 
 export function GardenPlacementPicker({ bouquetId, onPlaced, onSkip }: GardenPlacementPickerProps) {
@@ -71,6 +64,21 @@ export function GardenPlacementPicker({ bouquetId, onPlaced, onSkip }: GardenPla
   }, []);
 
   const bouquetsById = useMemo(() => new Map<string, BouquetWithFlowers>(bouquets.map((b) => [b.id, b])), [bouquets]);
+
+  const targetBouquet = bouquetsById.get(bouquetId);
+  const previewPlacements = selectedSlot && activeArea ? [
+    ...placements.filter((placement) => placement.bouquetId !== bouquetId),
+    {
+      id: "placement-preview",
+      bouquetId,
+      gardenAreaId: activeArea.id,
+      slotId: selectedSlot,
+      vaseStyle,
+      decorationStyle,
+      createdAt: "",
+      updatedAt: "",
+    },
+  ] : placements;
 
   function handleSelectSlot(slotId: string) {
     if (!activeArea) return;
@@ -157,7 +165,7 @@ export function GardenPlacementPicker({ bouquetId, onPlaced, onSkip }: GardenPla
       <div className="mt-3">
         <GardenCanvas
           areaId={activeArea.id}
-          placements={placements.filter((p) => p.gardenAreaId === activeArea.id)}
+          placements={previewPlacements.filter((p) => p.gardenAreaId === activeArea.id)}
           bouquetsById={bouquetsById}
           theme={themeForAreaOrder(activeArea.order)}
           selectableSlotId={selectedSlot}
@@ -216,25 +224,11 @@ export function GardenPlacementPicker({ bouquetId, onPlaced, onSkip }: GardenPla
         </div>
       </div>
 
-      <div className="mt-4">
-        <p className="mb-2 text-sm font-medium text-[var(--color-ink)]">{t("add.placement.addDecoration")}</p>
-        <div className="flex flex-wrap gap-2">
-          {DECORATION_STYLES.map((d) => (
-            <button
-              key={d.id}
-              type="button"
-              onClick={() => setDecorationStyle(d.id)}
-              className={`min-h-[44px] rounded-full border px-4 text-sm transition-colors ${
-                decorationStyle === d.id
-                  ? "border-[var(--color-rose)] bg-[var(--color-rose)]/10 text-[var(--color-rose)]"
-                  : "border-[var(--color-line)] text-[var(--color-ink)]"
-              }`}
-            >
-              {t(DECORATION_LABEL_KEYS[d.id])}
-            </button>
-          ))}
+      {targetBouquet && (
+        <div className="mt-4">
+          <DecorationPicker bouquet={targetBouquet} value={decorationStyle} onChange={setDecorationStyle} disabled={isSaving} />
         </div>
-      </div>
+      )}
 
       {error && <p className="mt-3 text-sm text-[var(--color-rose)]">{error}</p>}
 

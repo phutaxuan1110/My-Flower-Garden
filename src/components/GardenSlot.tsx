@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 import { Plus } from "lucide-react";
 import { BouquetFrame } from "./BouquetFrame";
 import type { SlotDefinition } from "../lib/gardenLayout";
-import type { BouquetWithFlowers, VaseStyle } from "../types";
+import type { BouquetWithFlowers, DecorationStyle, VaseStyle } from "../types";
 
 const VASE_EMOJI_FALLBACK: Record<VaseStyle, string> = {
   "clay-pot": "🏺",
@@ -15,12 +15,13 @@ interface GardenSlotProps {
   slot: SlotDefinition;
   bouquet?: BouquetWithFlowers;
   vaseStyle?: VaseStyle;
+  decorationStyle?: DecorationStyle;
   isSelectable?: boolean;
   isSelected?: boolean;
   onTap: () => void;
 }
 
-export function GardenSlot({ slot, bouquet, vaseStyle = "clay-pot", isSelectable, isSelected, onTap }: GardenSlotProps) {
+export function GardenSlot({ slot, bouquet, vaseStyle = "clay-pot", decorationStyle, isSelectable, isSelected, onTap }: GardenSlotProps) {
   const size = 92 * slot.scale;
 
   return (
@@ -48,6 +49,7 @@ export function GardenSlot({ slot, bouquet, vaseStyle = "clay-pot", isSelectable
           <BouquetFrame
             imageUrl={bouquet.imageUrl}
             frameStyle={bouquet.frameStyle}
+            decorationStyle={decorationStyle}
             alt={bouquet.name}
             className="drop-shadow-sm"
             style={{ width: size * 0.82, height: size * 0.95 }}

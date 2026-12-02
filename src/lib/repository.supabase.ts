@@ -1,3 +1,4 @@
+import { normalizeFrameStyle } from "./bouquetFrames";
 import { makeId, nowIso } from "./id";
 import { supabase, BOUQUET_IMAGE_BUCKET } from "./supabaseClient";
 import type { GardenRepository } from "./repository";
@@ -135,7 +136,7 @@ function bouquetFromRow(row: BouquetRow, urls: Map<string, string>): Bouquet {
     overallMeaning: row.overall_meaning ?? undefined,
     isFavorite: row.is_favorite,
     detectionStatus: row.detection_status as Bouquet["detectionStatus"],
-    frameStyle: row.frame_style as Bouquet["frameStyle"],
+    frameStyle: normalizeFrameStyle(row.frame_style),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

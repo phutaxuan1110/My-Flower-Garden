@@ -85,7 +85,7 @@ export interface GardenPlacement {
 
 export type VaseStyle = "clay-pot" | "glass-vase" | "woven-basket" | "tin-bucket";
 export type DecorationStyle = "none" | "sparkle" | "butterflies" | "fairy-lights" | "ribbon";
-export type FrameStyle = "kraft-cone" | "ribbon-round" | "arch" | "hexagon" | "heart" | "classic-circle";
+export type FrameStyle = "classic-circle" | "heart" | "star";
 
 // ---- AI service contract ----
 
@@ -140,11 +140,4 @@ export const DECORATION_STYLES: { id: DecorationStyle; label: string }[] = [
   { id: "ribbon", label: "Ribbon" },
 ];
 
-export const FRAME_STYLES: FrameStyle[] = [
-  "kraft-cone",
-  "ribbon-round",
-  "arch",
-  "hexagon",
-  "heart",
-  "classic-circle",
-];
+export const FRAME_STYLES: FrameStyle[] = ["classic-circle", "heart", "star"];

@@ -1,3 +1,4 @@
+import { DecorationPicker } from "./DecorationPicker";
 import { useMemo, useRef, useState } from "react";
 import { GardenEditActions } from "./GardenEditActions";
 import { GardenEditCanvas } from "./GardenEditCanvas";
@@ -7,7 +8,7 @@ import { buildDisplayAreas } from "../lib/gardenLock";
 import { useOpenedAreaIds } from "../lib/openedAreasFlag";
 import { useToast } from "../hooks/useToast";
 import { useLanguage } from "../i18n/LanguageProvider";
-import type { BouquetWithFlowers } from "../types";
+import type { BouquetWithFlowers, DecorationStyle } from "../types";
 
 interface GardenEditViewProps {
   targetBouquet: BouquetWithFlowers;
@@ -27,6 +28,7 @@ export function GardenEditView({ targetBouquet, onExit }: GardenEditViewProps) {
   const [destination, setDestination] = useState(
     initialAreaId && initialSlotId ? { areaId: initialAreaId, slotId: initialSlotId } : null
   );
+  const [decorationStyle, setDecorationStyle] = useState<DecorationStyle>(targetBouquet.placement?.decorationStyle ?? "none");
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
@@ -48,6 +50,7 @@ export function GardenEditView({ targetBouquet, onExit }: GardenEditViewProps) {
   const draftSlotId = destination?.areaId === activeAreaId ? destination?.slotId ?? null : null;
   const hasChanges = Boolean(destination && (
     destination.areaId !== initialAreaId || destination.slotId !== initialSlotId
+    || decorationStyle !== (targetBouquet.placement?.decorationStyle ?? "none")
   ));
 
   function handleCancel() {
@@ -68,7 +71,7 @@ export function GardenEditView({ targetBouquet, onExit }: GardenEditViewProps) {
         gardenAreaId: destination.areaId,
         slotId: destination.slotId,
         vaseStyle: targetBouquet.placement?.vaseStyle,
-        decorationStyle: targetBouquet.placement?.decorationStyle,
+        decorationStyle,
       });
       if (result.ok) {
         show(t("gardenEdit.saved"));
@@ -131,7 +134,19 @@ export function GardenEditView({ targetBouquet, onExit }: GardenEditViewProps) {
           disabled={isSaving}
           otherPlacements={otherPlacements}
           bouquetsById={bouquetsById}
-          targetBouquet={targetBouquet}
+          targetBouquet={{
+            ...targetBouquet,
+            placement: {
+              id: targetBouquet.placement?.id ?? "placement-preview",
+              bouquetId: targetBouquet.id,
+              gardenAreaId: activeArea.id,
+              slotId: draftSlotId ?? "",
+              vaseStyle: targetBouquet.placement?.vaseStyle,
+              decorationStyle,
+              createdAt: targetBouquet.placement?.createdAt ?? "",
+              updatedAt: targetBouquet.placement?.updatedAt ?? "",
+            },
+          }}
           theme={activeArea.theme}
           draftSlotId={draftSlotId}
           onDraftChange={(slotId) => {
@@ -140,6 +155,9 @@ export function GardenEditView({ targetBouquet, onExit }: GardenEditViewProps) {
           }}
           onConflict={() => show(t("gardenEdit.slotOccupied"), "info")}
         />
+        <div className="mt-4">
+          <DecorationPicker bouquet={targetBouquet} value={decorationStyle} onChange={setDecorationStyle} disabled={isSaving} />
+        </div>
       </div>
 
       <GardenEditActions onCancel={handleCancel} onSave={handleSave} isSaving={isSaving} saveDisabled={!hasChanges || destination?.areaId !== activeAreaId} />

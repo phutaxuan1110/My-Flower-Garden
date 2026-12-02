@@ -157,6 +157,7 @@ export function GardenEditCanvas({
             <BouquetFrame
               imageUrl={targetBouquet.imageUrl}
               frameStyle={targetBouquet.frameStyle}
+              decorationStyle={targetBouquet.placement?.decorationStyle}
               alt={targetBouquet.name}
               className="h-20 w-20 drop-shadow-[0_0_10px_var(--color-rose)]"
             />
@@ -182,6 +183,7 @@ export function GardenEditCanvas({
           if (theme === "olympus") return <OlympusSlot key={slot.id} slot={slot}
             bouquet={isTargetHere ? targetBouquet : occupantBouquet}
             vaseStyle={(isTargetHere ? targetBouquet.placement : otherPlacements.find(p=>p.slotId === slot.id))?.vaseStyle}
+            decorationStyle={(isTargetHere ? targetBouquet.placement : otherPlacements.find(p=>p.slotId === slot.id))?.decorationStyle}
             selected={isHovered || isTargetHere} selectable={!occupantBouquet && !isTargetHere}
             faded={isDragging && !isHovered}
             onTap={() => { if (!disabled && !isDragging && !isTargetHere) { if (occupantId) onConflict(occupantId); else onDraftChange(slot.id); } }}
@@ -209,6 +211,7 @@ export function GardenEditCanvas({
                 <BouquetFrame
                   imageUrl={targetBouquet.imageUrl}
                   frameStyle={targetBouquet.frameStyle}
+              decorationStyle={targetBouquet.placement?.decorationStyle}
                   alt={targetBouquet.name}
                   className="drop-shadow-[0_0_12px_var(--color-rose)]"
                   style={{ width: size * 0.82, height: size * 0.95 }}
@@ -237,6 +240,7 @@ export function GardenEditCanvas({
                 <BouquetFrame
                   imageUrl={occupantBouquet.imageUrl}
                   frameStyle={occupantBouquet.frameStyle}
+                  decorationStyle={otherPlacements.find((placement) => placement.bouquetId === occupantBouquet.id)?.decorationStyle}
                   alt={occupantBouquet.name}
                   className="drop-shadow-sm"
                   style={{ width: size * 0.82, height: size * 0.95 }}
@@ -283,6 +287,7 @@ export function GardenEditCanvas({
           <BouquetFrame
             imageUrl={targetBouquet.imageUrl}
             frameStyle={targetBouquet.frameStyle}
+              decorationStyle={targetBouquet.placement?.decorationStyle}
             alt=""
             className="h-full w-full drop-shadow-[0_0_16px_var(--color-rose)]"
           />

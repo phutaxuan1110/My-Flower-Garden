@@ -35,7 +35,7 @@ export function GardenCanvas({
         const placement = placements.find((p) => p.slotId === slot.id);
         const bouquet = placement ? bouquetsById.get(placement.bouquetId) : undefined;
         const selectable = Boolean(onSelectSlot) && !bouquet;
-        if (theme === "olympus") return <OlympusSlot key={slot.id} slot={slot} bouquet={bouquet} vaseStyle={placement?.vaseStyle} selected={selectableSlotId === slot.id} selectable={selectable} onTap={() => {
+        if (theme === "olympus") return <OlympusSlot key={slot.id} slot={slot} bouquet={bouquet} vaseStyle={placement?.vaseStyle} decorationStyle={placement?.decorationStyle} selected={selectableSlotId === slot.id} selectable={selectable} onTap={() => {
           if (bouquet && onOpenBouquet) onOpenBouquet(bouquet.id);
           else if (onSelectSlot) onSelectSlot(slot.id);
         }} />;
@@ -44,7 +44,7 @@ export function GardenCanvas({
             key={slot.id}
             slot={slot}
             bouquet={bouquet}
-            vaseStyle={placement?.vaseStyle}
+            vaseStyle={placement?.vaseStyle} decorationStyle={placement?.decorationStyle}
             isSelectable={selectable}
             isSelected={selectableSlotId === slot.id}
             onTap={() => {

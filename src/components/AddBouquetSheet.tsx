@@ -69,7 +69,7 @@ export function AddBouquetSheet({ onClose }: { onClose: () => void }) {
   const [memory, setMemory] = useState<MemoryFormState>({
     name: "",
     receivedDate: todayLocalDateString(),
-    frameStyle: "arch",
+    frameStyle: "classic-circle",
   });
 
   const [createdBouquetId, setCreatedBouquetId] = useState<string | null>(null);

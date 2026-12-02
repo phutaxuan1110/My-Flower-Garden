@@ -51,7 +51,7 @@ export function BouquetDetailPage() {
     customOccasion: bouquet?.customOccasion,
     giftedBy: bouquet?.giftedBy,
     personalNote: bouquet?.personalNote,
-    frameStyle: bouquet?.frameStyle ?? "arch",
+    frameStyle: bouquet?.frameStyle ?? "classic-circle",
   });
   const [editableFlowers, setEditableFlowers] = useState(bouquet?.flowers ?? []);
 

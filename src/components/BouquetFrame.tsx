@@ -1,5 +1,8 @@
-import type { FrameStyle } from "../types";
+import { useId } from "react";
 import type { CSSProperties } from "react";
+import { normalizeFrameStyle } from "../lib/bouquetFrames";
+import type { DecorationStyle, FrameStyle } from "../types";
+import { BouquetDecoration } from "./BouquetDecoration";
 
 interface BouquetFrameProps {
   imageUrl: string;
@@ -8,76 +11,44 @@ interface BouquetFrameProps {
   className?: string;
   rounded?: boolean;
   style?: CSSProperties;
+  decorationStyle?: DecorationStyle;
 }
 
-const HEART_PATH =
-  "path('M50 90C50 90 8 58 8 32C8 16 20 6 34 6C42 6 48 11 50 18C52 11 58 6 66 6C80 6 92 16 92 32C92 58 50 90 50 90Z')";
-
-const CLIP_PATHS: Record<FrameStyle, string> = {
-  "kraft-cone": "polygon(12% 0%, 88% 0%, 68% 100%, 32% 100%)",
-  "ribbon-round": "circle(50% at 50% 50%)",
-  arch: "none",
-  hexagon: "polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0% 50%)",
-  heart: HEART_PATH,
-  "classic-circle": "circle(50% at 50% 50%)",
+const SHAPES: Record<FrameStyle, string> = {
+  "classic-circle": "M50 2A48 48 0 1 1 50 98A48 48 0 1 1 50 2Z",
+  heart: "M50 96C44 96 5 70 3 39C1 17 14 4 30 5C39 5 45 11 48 17Q50 21 52 17C55 11 61 5 70 5C86 4 99 17 97 39C95 70 56 96 50 96Z",
+  star: "M50 3C56 3 61 17 65 27Q66 29 69 29C82 30 96 32 97 39C98 47 85 56 76 63Q74 64 74.5 67C77 80 80 94 74 97C67 101 56 90 52 86Q50 84 48 86C40 92 29 101 23 97C16 93 21 79 23.5 67Q24 64 22 62.5C12 56 1 47 3 39C5 31 20 30 31 29Q34 29 35 26C40 14 44 3 50 3Z",
 };
 
-export function BouquetFrame({ imageUrl, frameStyle, alt, className = "", rounded, style }: BouquetFrameProps) {
-  const clipPath = CLIP_PATHS[frameStyle];
-  const isArch = frameStyle === "arch";
+export function BouquetFrame({ imageUrl, frameStyle, alt, className = "", style, decorationStyle }: BouquetFrameProps) {
+  const clipId = `bouquet-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const shape = normalizeFrameStyle(frameStyle);
 
   return (
-    <div className={`relative flex items-center justify-center ${className}`} style={style}>
-      <div
-        className={`h-full w-full overflow-hidden bg-[var(--color-blush)] ${
-          isArch ? "rounded-t-[45%] rounded-b-lg" : rounded ? "rounded-2xl" : ""
-        }`}
-        style={clipPath !== "none" ? { clipPath, WebkitClipPath: clipPath } : undefined}
+    <div className={`relative flex items-center justify-center ${className}`} style={style} data-frame={shape}>
+      <svg
+        viewBox="0 0 100 100"
+        preserveAspectRatio="xMidYMid meet"
+        className="no-callout block h-full w-full overflow-visible"
+        role={alt ? "img" : undefined}
+        aria-label={alt || undefined}
+        aria-hidden={alt ? undefined : true}
+        focusable="false"
+        onContextMenu={(event) => event.preventDefault()}
       >
-        <img
-          src={imageUrl}
-          alt={alt}
-          className="no-native-drag no-callout h-full w-full object-cover"
-          draggable={false}
-          onContextMenu={(e) => e.preventDefault()}
-        />
-      </div>
-
-      {frameStyle === "ribbon-round" && (
-        <svg
-          viewBox="0 0 100 40"
-          className="pointer-events-none absolute -bottom-2 left-1/2 w-2/5 -translate-x-1/2"
-          aria-hidden="true"
-        >
-          <path
-            d="M50 10 L25 0 L15 15 L35 20 L15 25 L25 40 L50 30 L75 40 L85 25 L65 20 L85 15 L75 0 Z"
-            fill="var(--color-rose)"
-            opacity="0.9"
-          />
-          <circle cx="50" cy="20" r="7" fill="var(--color-rose)" />
-        </svg>
-      )}
-
-      {frameStyle === "kraft-cone" && (
-        <svg
-          viewBox="0 0 100 20"
-          className="pointer-events-none absolute -bottom-1 left-1/2 w-1/3 -translate-x-1/2"
-          aria-hidden="true"
-        >
-          <rect x="20" y="4" width="60" height="6" rx="3" fill="var(--color-leaf)" opacity="0.85" />
-          <circle cx="50" cy="7" r="6" fill="var(--color-butter)" />
-        </svg>
-      )}
-
-      {frameStyle === "heart" && (
-        <svg
-          viewBox="0 0 20 20"
-          className="pointer-events-none absolute -top-2 left-1/2 w-6 -translate-x-1/2"
-          aria-hidden="true"
-        >
-          <circle cx="10" cy="10" r="3" fill="var(--color-rose)" opacity="0.85" />
-        </svg>
-      )}
+        <defs>
+          <clipPath id={clipId} clipPathUnits="userSpaceOnUse">
+            <path d={SHAPES[shape]} />
+          </clipPath>
+        </defs>
+        <g clipPath={`url(#${clipId})`}>
+          <rect width="100" height="100" fill="var(--color-blush)" />
+          <image href={imageUrl} width="100" height="100" preserveAspectRatio="xMidYMid slice" />
+        </g>
+        <g className="pointer-events-none" aria-hidden="true" data-decoration={decorationStyle ?? "none"}>
+          <BouquetDecoration style={decorationStyle} />
+        </g>
+      </svg>
     </div>
   );
 }
